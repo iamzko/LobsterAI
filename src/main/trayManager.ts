@@ -189,7 +189,15 @@ export function createTray(getWindow: () => BrowserWindow | null, actions?: Tray
   };
 
   tray.on('click', clickHandler);
-  tray.on('right-click', rightClickHandler);
+
+  if (process.platform === 'linux') {
+    // Linux 的 StatusNotifierItem 只派发 activation（click），不派发 right-click
+    // （见 electron.d.ts 中 right-click 的 @platform darwin,win32），菜单必须交给
+    // 宿主绘制：setContextMenu 后点击图标即弹出。
+    tray.setContextMenu(contextMenu);
+  } else {
+    tray.on('right-click', rightClickHandler);
+  }
 
   return tray;
 }
@@ -198,6 +206,10 @@ export function updateTrayMenu(getWindow: () => BrowserWindow | null): void {
   if (!tray) return;
   contextMenu = buildContextMenu(getWindow);
   tray.setToolTip(resolveTrayTooltip());
+  // Linux 上菜单由宿主持有，必须重新 set 才能反映 checkbox / 提醒项变化。
+  if (process.platform === 'linux') {
+    tray.setContextMenu(contextMenu);
+  }
 }
 
 export function updateTrayReminder(
