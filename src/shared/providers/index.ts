@@ -12,6 +12,13 @@ export {
   ProviderName,
   ProviderRegistry,
 } from './constants';
+export type { CustomHeaderParseResult } from './customHeaders';
+export {
+  formatCustomHeaders,
+  mergeCustomHeaders,
+  parseCustomHeaders,
+  RESERVED_REQUEST_HEADERS,
+} from './customHeaders';
 export {
   isCustomProviderKey,
   normalizeGeminiApiBaseUrl,

@@ -1,4 +1,5 @@
 import {
+  mergeCustomHeaders,
   normalizeGeminiApiBaseUrl,
   OpenAIApiMode,
   ProviderName,
@@ -16,6 +17,8 @@ export interface ApiConfig {
   provider?: string;
   apiFormat?: 'anthropic' | 'openai' | 'gemini';
   openaiApiMode?: OpenAIApiMode;
+  /** User-declared extra headers for this provider (see customHeaders.ts). */
+  headers?: Record<string, string>;
 }
 
 type ProviderRuntimeCredential = {
@@ -335,6 +338,9 @@ class ApiService {
           provider: provider,
           apiFormat,
           openaiApiMode: resolveProviderOpenAIApiMode(provider, { ...providerConfig, apiFormat }),
+          ...(providerConfig.headers && Object.keys(providerConfig.headers).length > 0
+            ? { headers: providerConfig.headers }
+            : {}),
         };
       }
     }
@@ -588,11 +594,11 @@ class ApiService {
         window.electron.api.stream({
           url: `${config.baseUrl}/v1/messages`,
           method: 'POST',
-          headers: {
+          headers: mergeCustomHeaders({
             'Content-Type': 'application/json',
             'x-api-key': config.apiKey,
             'anthropic-version': '2023-06-01',
-          },
+          }, config.headers),
           body: JSON.stringify(requestBody),
           requestId,
         }).then((response) => {
@@ -753,10 +759,10 @@ class ApiService {
         window.electron.api.stream({
           url: requestUrl,
           method: 'POST',
-          headers: {
+          headers: mergeCustomHeaders({
             'Content-Type': 'application/json',
             'x-goog-api-key': config.apiKey,
-          },
+          }, config.headers),
           body: JSON.stringify(requestBody),
           requestId,
         }).then((response) => {
@@ -964,6 +970,7 @@ class ApiService {
           headers['User-Agent'] = 'GitHubCopilotChat/0.26.7';
           headers['Openai-Intent'] = 'conversation-panel';
         }
+        mergeCustomHeaders(headers, config.headers);
 
         const requestUrl = useResponsesApi
           ? this.buildOpenAIResponsesUrl(config.baseUrl)
