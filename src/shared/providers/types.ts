@@ -29,6 +29,11 @@ export interface ProviderConfig {
     capabilityOverrides?: ModelCapabilityOverrides;
   }>;
   displayName?: string;
+  /**
+   * Extra request headers sent to this provider, e.g. `x-opencode-session` for
+   * OpenCode Go. Parsed from the Settings textarea by `customHeaders.ts`.
+   */
+  headers?: Record<string, string>;
   codingPlanEnabled?: boolean;
   authType?: ProviderAuthType;
   /** OAuth access token (stored separately from apiKey to avoid conflicts) */

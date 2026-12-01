@@ -23,6 +23,7 @@ import { OpenClawEnginePhase } from '../../shared/openclawEngine/constants';
 import {
   applyModelRuntimeProfileDefaults,
   buildModelCapabilityOverrides,
+  mergeCustomHeaders,
   migrateKimiK3LegacyCustomParams,
   ModelRuntimeProfile,
   ModelRuntimeProfileSource,
@@ -2225,6 +2226,16 @@ const Settings: React.FC<SettingsProps> = ({
   };
 
   // Handle provider configuration change
+  const handleProviderHeadersChange = (provider: ProviderType, headers: Record<string, string>) => {
+    setProviders(prev => ({
+      ...prev,
+      [provider]: {
+        ...prev[provider],
+        ...(Object.keys(headers).length > 0 ? { headers } : { headers: undefined }),
+      },
+    }));
+  };
+
   const handleProviderConfigChange = (provider: ProviderType, field: string, value: string) => {
     clearConnectionSavedTimer();
     setTestResult(null);
@@ -3926,10 +3937,10 @@ const Settings: React.FC<SettingsProps> = ({
         response = await window.electron.api.fetch({
           url: geminiRequest.url,
           method: 'POST',
-          headers: {
+          headers: mergeCustomHeaders({
             'Content-Type': 'application/json',
             'x-goog-api-key': effectiveApiKey,
-          },
+          }, providerConfig.headers),
           body: JSON.stringify(geminiRequest.body),
         });
       } else if (useAnthropicFormat) {
@@ -3939,11 +3950,11 @@ const Settings: React.FC<SettingsProps> = ({
         response = await window.electron.api.fetch({
           url: anthropicUrl,
           method: 'POST',
-          headers: {
+          headers: mergeCustomHeaders({
             'x-api-key': effectiveApiKey,
             'anthropic-version': '2023-06-01',
             'Content-Type': 'application/json',
-          },
+          }, providerConfig.headers),
           body: JSON.stringify({
             model: firstModel.id,
             max_tokens: CONNECTIVITY_TEST_TOKEN_BUDGET,
@@ -3971,6 +3982,7 @@ const Settings: React.FC<SettingsProps> = ({
           headers['User-Agent'] = 'GitHubCopilotChat/0.26.7';
           headers['Openai-Intent'] = 'conversation-panel';
         }
+        mergeCustomHeaders(headers, providerConfig.headers);
         const openAIRequestBody = buildOpenAIConnectionTestRequestBody({
           provider: testingProvider,
           model: firstModel,
@@ -5000,6 +5012,7 @@ const Settings: React.FC<SettingsProps> = ({
             handleAddCustomProvider={handleAddCustomProvider}
             handleDeleteCustomProvider={handleDeleteCustomProvider}
             handleProviderConfigChange={handleProviderConfigChange}
+            handleProviderHeadersChange={handleProviderHeadersChange}
             setProviders={setProviders}
             handleMiniMaxDeviceLogin={handleMiniMaxDeviceLogin}
             handleCancelMiniMaxLogin={handleCancelMiniMaxLogin}
