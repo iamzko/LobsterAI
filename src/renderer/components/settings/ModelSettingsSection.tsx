@@ -3,6 +3,8 @@ import { ArrowPathIcon, ArrowTopRightOnSquareIcon, CheckCircleIcon, CloudArrowDo
 import React from 'react';
 
 import {
+  formatCustomHeaders,
+  parseCustomHeaders,
   ProviderAuthType,
   ProviderName,
   ProviderRegistry,
@@ -127,6 +129,7 @@ export interface ModelSettingsSectionProps {
   handleAddCustomProvider: () => void;
   handleDeleteCustomProvider: (key: ProviderType) => void;
   handleProviderConfigChange: (provider: ProviderType, field: string, value: string) => void;
+  handleProviderHeadersChange: (provider: ProviderType, headers: Record<string, string>) => void;
   setProviders: React.Dispatch<React.SetStateAction<ProvidersConfig>>;
   handleMiniMaxDeviceLogin: (region: MiniMaxRegion) => void;
   handleCancelMiniMaxLogin: () => void;
@@ -248,7 +251,7 @@ const ModelSettingsSection: React.FC<ModelSettingsSectionProps> = ({
   handleImportProvidersClick, handleExportProviders, handleImportProviders,
   handleProviderChange, toggleProviderEnabled,
   handleAddCustomProvider, handleDeleteCustomProvider,
-  handleProviderConfigChange, setProviders,
+  handleProviderConfigChange, handleProviderHeadersChange, setProviders,
   handleMiniMaxDeviceLogin, handleCancelMiniMaxLogin, handleMiniMaxOAuthLogout,
   handleOpenAIOAuthLogin, handleCancelOpenAIOAuthLogin, handleOpenAIOAuthLogout,
   handleXaiOAuthLogin, handleCancelXaiOAuthLogin, handleXaiOAuthLogout,
@@ -291,6 +294,7 @@ const ModelSettingsSection: React.FC<ModelSettingsSectionProps> = ({
   // Guides users who click a toggle that cannot be enabled yet: highlights the
   // missing auth requirement (API key input / login) instead of ignoring the click.
   const [authAttention, setAuthAttention] = React.useState<{ provider: ProviderType; nonce: number } | null>(null);
+  const [customHeaderErrors, setCustomHeaderErrors] = React.useState<Record<string, string[]>>({});
 
   const [providerFilter, setProviderFilter] = React.useState('');
   const providerEntries = Object.entries(visibleProviders).map(([provider, config]) => {
@@ -1436,6 +1440,38 @@ const ModelSettingsSection: React.FC<ModelSettingsSectionProps> = ({
                       <span className={`shrink-0 rounded-md bg-surface-raised px-1.5 py-0.5 ${SETTINGS_META_TEXT} text-secondary`}>{example.label}</span>
                     </button>
                   ))}
+                </div>
+                )}
+                {isCustomProvider(activeProvider) && (
+                <div className="mt-3">
+                  <label htmlFor={`${activeProvider}-customHeaders`} className="block text-xs font-medium text-foreground mb-1">
+                    {i18nService.t('customHeaders')}
+                  </label>
+                  <textarea
+                    key={activeProvider}
+                    id={`${activeProvider}-customHeaders`}
+                    defaultValue={formatCustomHeaders(providers[activeProvider].headers)}
+                    rows={3}
+                    spellCheck={false}
+                    onChange={(e) => {
+                      // Keep the raw text untouched while typing; validate on blur.
+                      const parsed = parseCustomHeaders(e.target.value);
+                      setCustomHeaderErrors(prev => ({ ...prev, [activeProvider]: parsed.errors }));
+                    }}
+                    onBlur={(e) => {
+                      const parsed = parseCustomHeaders(e.target.value);
+                      handleProviderHeadersChange(activeProvider, parsed.headers);
+                      setCustomHeaderErrors(prev => ({ ...prev, [activeProvider]: parsed.errors }));
+                    }}
+                    placeholder="x-opencode-session: 6f1c2b0e-..."
+                    className="block w-full rounded-xl bg-claude-surfaceInset dark:bg-claude-darkSurfaceInset dark:border-claude-darkBorder border-claude-border border focus:border-claude-accent focus:ring-1 focus:ring-claude-accent/30 dark:text-claude-darkText text-claude-text px-3 py-2 text-xs font-mono resize-y"
+                  />
+                  <p className={`${SETTINGS_META_TEXT} text-muted mt-1`}>{i18nService.t('customHeadersHint')}</p>
+                  {(customHeaderErrors[activeProvider]?.length ?? 0) > 0 && (
+                    <p className={`${SETTINGS_META_TEXT} text-red-500 mt-1`}>
+                      {i18nService.t('customHeadersInvalid')}: {customHeaderErrors[activeProvider].join('; ')}
+                    </p>
+                  )}
                 </div>
                 )}
                 {/* GLM Coding Plan 提示 */}
