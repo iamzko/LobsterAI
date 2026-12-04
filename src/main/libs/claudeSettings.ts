@@ -952,6 +952,8 @@ export type ProviderRawConfig = {
   geminiNative?: boolean;
   authType?: ProviderConfig['authType'];
   codingPlanEnabled: boolean;
+  /** Custom request headers (e.g. `x-opencode-session`), forwarded to the DSH provider spec. */
+  headers?: Record<string, string>;
   models: ProviderModelConfig[];
 };
 
@@ -996,6 +998,11 @@ export function resolveAllEnabledProviderConfigs(): ProviderRawConfig[] {
     if (!providerConfig?.enabled) continue;
     if (providerName === ProviderName.LobsteraiServer) continue;
 
+    const headers =
+      providerConfig.headers && Object.keys(providerConfig.headers).length > 0
+        ? providerConfig.headers
+        : undefined;
+
     // When minimax is in OAuth mode, use oauthAccessToken and oauthBaseUrl
     // (independent from the user's manually entered apiKey/baseUrl).
     // This must come before the apiKey emptiness check below.
@@ -1013,6 +1020,7 @@ export function resolveAllEnabledProviderConfigs(): ProviderRawConfig[] {
         apiType: 'anthropic',
         authType: providerConfig.authType,
         codingPlanEnabled: false,
+        ...(headers ? { headers } : {}),
         models,
       });
       continue;
@@ -1030,6 +1038,7 @@ export function resolveAllEnabledProviderConfigs(): ProviderRawConfig[] {
         openaiApiMode: OpenAIApiMode.Responses,
         authType: 'oauth',
         codingPlanEnabled: false,
+        ...(headers ? { headers } : {}),
         models,
       });
       continue;
@@ -1049,6 +1058,7 @@ export function resolveAllEnabledProviderConfigs(): ProviderRawConfig[] {
         apiType: 'openai',
         authType: 'oauth',
         codingPlanEnabled: false,
+        ...(headers ? { headers } : {}),
         models,
       });
       continue;
@@ -1089,6 +1099,7 @@ export function resolveAllEnabledProviderConfigs(): ProviderRawConfig[] {
       ...(geminiNative ? { geminiNative } : {}),
       authType: providerConfig.authType,
       codingPlanEnabled: !!providerConfig.codingPlanEnabled,
+      ...(headers ? { headers } : {}),
       models,
     });
   }
