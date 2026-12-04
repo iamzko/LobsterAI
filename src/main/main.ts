@@ -3250,6 +3250,7 @@ const syncOpenClawConfig = async (options: {
             baseUrl: provider.baseURL,
             apiFormat,
             authType: provider.authType,
+            ...(provider.headers ? { headers: provider.headers } : {}),
             models: [],
           };
         }
