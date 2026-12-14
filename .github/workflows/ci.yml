@@ -85,10 +85,11 @@ jobs:
           FILE_LIST="$RUNNER_TEMP/eslint-changed-files"
           if [ "${{ github.event_name }}" = "pull_request" ]; then
             git diff --name-only -z --diff-filter=ACMR "origin/${BASE_REF}...HEAD" -- '*.ts' '*.tsx' > "$FILE_LIST"
-          elif [ -n "$BEFORE_SHA" ] && [ "$BEFORE_SHA" != "0000000000000000000000000000000000000000" ]; then
+          elif [ -n "$BEFORE_SHA" ] && [ "$BEFORE_SHA" != "0000000000000000000000000000000000000000" ] \
+            && git cat-file -e "${BEFORE_SHA}^{commit}" 2>/dev/null; then
             git diff --name-only -z --diff-filter=ACMR "${BEFORE_SHA}...HEAD" -- '*.ts' '*.tsx' > "$FILE_LIST"
           else
-            echo "BEFORE_SHA unavailable, falling back to HEAD~1"
+            echo "BEFORE_SHA unavailable (initial or force push), falling back to HEAD~1"
             git diff --name-only -z --diff-filter=ACMR HEAD~1 -- '*.ts' '*.tsx' > "$FILE_LIST"
           fi
           if [ -s "$FILE_LIST" ]; then
