@@ -16839,7 +16839,9 @@ if (!gotTheLock) {
 
       // In development, close should actually quit so `npm run electron:dev`
       // restarts from a clean process. In production we keep tray behavior.
-      if (mainWindow && !isQuitting && !isDev) {
+      // LOBSTERAI_DEV_KEEP_TRAY=1 opts dev launches into the production
+      // close-to-tray behavior without changing the upstream default.
+      if (mainWindow && !isQuitting && (!isDev || process.env.LOBSTERAI_DEV_KEEP_TRAY === '1')) {
         e.preventDefault();
         hideMainWindowForClose(mainWindow);
       }
